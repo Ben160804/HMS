@@ -1,10 +1,12 @@
-import React from 'react';
-import { useHotel } from '../context/HotelContext';
+import React, { useState } from 'react';
+import { useHotel } from '../../context/HotelContext';
 import { Plus, Edit, Trash2, Eye } from 'lucide-react';
+import AddServiceModal from '../../components/AddServiceModal';
 import './AdminServices.css';
 
 const AdminServices: React.FC = () => {
   const { state } = useHotel();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const groupedServices = state.services.reduce((acc, service) => {
     if (!acc[service.category]) {
@@ -23,7 +25,7 @@ const AdminServices: React.FC = () => {
             Manage hotel services and amenities
           </p>
         </div>
-        <button className="btn btn-primary">
+        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
           <Plus size={18} />
           Add Service
         </button>
@@ -39,7 +41,7 @@ const AdminServices: React.FC = () => {
                   <div className="service-header">
                     <h3 className="service-name">{service.name}</h3>
                     <div className="service-price">
-                      {service.price > 0 ? `$${service.price}` : 'Free'}
+                      {service.price > 0 ? `₹${service.price}` : 'Free'}
                     </div>
                   </div>
                   <p className="service-description">{service.description}</p>
@@ -63,6 +65,7 @@ const AdminServices: React.FC = () => {
           </div>
         ))}
       </div>
+      {isModalOpen && <AddServiceModal onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };

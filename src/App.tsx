@@ -1,21 +1,33 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { HotelProvider } from './context/HotelContext';
-import Navbar from './components/Navbar';
+
 import CustomerLayout from './components/CustomerLayout';
-import Landing from './pages/Landing';
-import Home from './pages/Home';
-import Rooms from './pages/Rooms';
-import Services from './pages/Services';
-import Reviews from './pages/Reviews';
-import Bill from './pages/Bill';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminReservations from './pages/AdminReservations';
-import AdminBilling from './pages/AdminBilling';
-import AdminServices from './pages/AdminServices';
-import AdminReports from './pages/AdminReports';
-import AdminFeedback from './pages/AdminFeedback';
+import AdminLayout from './components/AdminLayout';
+import StaffLayout from './components/StaffLayout';
+import ProtectedRoute from './components/ProtectedRoute';
+
+import Landing from './pages/customer/Landing';
+import Home from './pages/customer/Home';
+import Rooms from './pages/customer/Rooms';
+import Services from './pages/customer/Services';
+import Reviews from './pages/customer/Reviews';
+import Bill from './pages/customer/Bill';
+import CustomerBookings from './pages/customer/CustomerBookings';
+import Login from './pages/customer/Login';
+
+import AdminLogin from './pages/admin/AdminLogin';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminReservations from './pages/admin/AdminReservations';
+import AdminBilling from './pages/admin/AdminBilling';
+import AdminServices from './pages/admin/AdminServices';
+import AdminReports from './pages/admin/AdminReports';
+import AdminFeedback from './pages/admin/AdminFeedback';
+
+import HousekeepingDashboard from './pages/staff/HousekeepingDashboard';
+import FoodManagementDashboard from './pages/staff/FoodManagementDashboard';
+import MaintenanceDashboard from './pages/staff/MaintenanceDashboard';
+
 import './App.css';
 
 function App() {
@@ -24,26 +36,36 @@ function App() {
       <Router>
         <div className="App">
           <Routes>
-            {/* Landing Page */}
             <Route path="/" element={<Landing />} />
-            
-            {/* Customer Routes */}
+            <Route path="/customer/login" element={<Login />} />
+
             <Route path="/customer" element={<CustomerLayout />}>
-              <Route index element={<Home />} />
+              <Route path="home" element={<Home />} />
               <Route path="rooms" element={<Rooms />} />
               <Route path="services" element={<Services />} />
               <Route path="reviews" element={<Reviews />} />
-              <Route path="bill" element={<Bill />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="bill" element={<Bill />} />
+                <Route path="bookings" element={<CustomerBookings />} />
+              </Route>
+            </Route>
+
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="reservations" element={<AdminReservations />} />
+              <Route path="billing" element={<AdminBilling />} />
+              <Route path="services" element={<AdminServices />} />
+              <Route path="reports" element={<AdminReports />} />
+              <Route path="feedback" element={<AdminFeedback />} />
             </Route>
             
-            {/* Admin Routes */}
+            <Route path="/staff" element={<StaffLayout />}>
+              <Route path="housekeeping" element={<HousekeepingDashboard />} />
+              <Route path="food" element={<FoodManagementDashboard />} />
+              <Route path="maintenance" element={<MaintenanceDashboard />} />
+            </Route>
+
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/reservations" element={<AdminReservations />} />
-            <Route path="/admin/billing" element={<AdminBilling />} />
-            <Route path="/admin/services" element={<AdminServices />} />
-            <Route path="/admin/reports" element={<AdminReports />} />
-            <Route path="/admin/feedback" element={<AdminFeedback />} />
           </Routes>
         </div>
       </Router>

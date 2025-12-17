@@ -5,7 +5,7 @@ import Navbar from './Navbar';
 const CustomerLayout: React.FC = () => {
   return (
     <div className="customer-layout">
-      <Navbar />
+      <Navbar userType="customer" />
       <main className="main-content">
         <Outlet />
       </main>

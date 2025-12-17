@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
-import { Search, Filter, Edit, Check, X, Eye } from 'lucide-react';
+import { useHotel } from '../../context/HotelContext';
+import { Search, Filter, Edit, Check, X, Eye, Plus } from 'lucide-react';
+import AddReservationModal from '../../components/AddReservationModal';
 import './AdminReservations.css';
 
 const AdminReservations: React.FC = () => {
   const { state, dispatch } = useHotel();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const getRoomName = (roomId: string) => {
     const room = state.rooms.find(r => r.id === roomId);
@@ -87,6 +89,10 @@ const AdminReservations: React.FC = () => {
         <p className="reservations-subtitle">
           View and manage all hotel reservations
         </p>
+        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+          <Plus size={18} />
+          Add Reservation
+        </button>
       </div>
 
       {/* Filters */}
@@ -182,6 +188,7 @@ const AdminReservations: React.FC = () => {
           )}
         </div>
       </div>
+      {isModalOpen && <AddReservationModal onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };

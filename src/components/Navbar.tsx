@@ -1,49 +1,76 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useHotel } from '../context/HotelContext';
-import { Menu, X, User, LogOut } from 'lucide-react';
+import { Menu, X, User, LogOut, LayoutDashboard, Calendar, DollarSign, Star, Settings, Briefcase } from 'lucide-react';
 import './Navbar.css';
 
-const Navbar: React.FC = () => {
+interface NavbarProps {
+  userType: 'customer' | 'admin' | 'staff';
+}
+
+const Navbar: React.FC<NavbarProps> = ({ userType }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { state, dispatch } = useHotel();
   const location = useLocation();
-
-  const isAdminRoute = location.pathname.startsWith('/admin');
-  const isLoginPage = location.pathname === '/admin/login';
+  const navigate = useNavigate();
 
   const handleLogout = () => {
-    dispatch({ type: 'LOGOUT_ADMIN' });
+    if (userType === 'admin') {
+      dispatch({ type: 'LOGOUT_ADMIN' });
+      navigate('/admin/login');
+    } else {
+      dispatch({ type: 'LOGOUT_CUSTOMER' });
+      navigate('/customer/login');
+    }
     setIsMenuOpen(false);
   };
 
   const guestNavItems = [
-    { path: '/customer', label: 'Home' },
-    { path: '/customer/rooms', label: 'Rooms' },
-    { path: '/customer/services', label: 'Services' },
-    { path: '/customer/reviews', label: 'Reviews' },
-    { path: '/customer/bill', label: 'My Bill' },
+    { path: '/customer/home', label: 'Home', icon: <LayoutDashboard size={18} /> },
+    { path: '/customer/rooms', label: 'Rooms', icon: <Briefcase size={18} /> },
+    { path: '/customer/services', label: 'Services', icon: <Settings size={18} /> },
+    { path: '/customer/reviews', label: 'Reviews', icon: <Star size={18} /> },
+    { path: '/customer/bill', label: 'My Bill', icon: <DollarSign size={18} /> },
+    { path: '/customer/bookings', label: 'My Bookings', icon: <Calendar size={18} /> },
   ];
 
   const adminNavItems = [
-    { path: '/admin/dashboard', label: 'Dashboard' },
-    { path: '/admin/reservations', label: 'Reservations' },
-    { path: '/admin/billing', label: 'Billing' },
-    { path: '/admin/services', label: 'Services' },
-    { path: '/admin/reports', label: 'Reports' },
-    { path: '/admin/feedback', label: 'Feedback' },
+    { path: 'admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+    { path: '/admin/reservations', label: 'Reservations', icon: <Calendar size={18} /> },
+    { path: '/admin/billing', label: 'Billing', icon: <DollarSign size={18} /> },
+    { path: '/admin/services', label: 'Services', icon: <Settings size={18} /> },
+    { path: '/admin/reports', label: 'Reports', icon: <Briefcase size={18} /> },
+    { path: '/admin/feedback', label: 'Feedback', icon: <Star size={18} /> },
   ];
 
-  const navItems = isAdminRoute ? adminNavItems : guestNavItems;
+  const staffNavItems = [
+    { path: '/staff/housekeeping', label: 'Housekeeping', icon: <Briefcase size={18} /> },
+    { path: '/staff/food', label: 'Food Service', icon: <Briefcase size={18} /> },
+    { path: '/staff/maintenance', label: 'Maintenance', icon: <Briefcase size={18} /> },
+  ];
 
+  const getNavItems = () => {
+    switch (userType) {
+      case 'admin':
+        return adminNavItems;
+      case 'staff':
+        return staffNavItems;
+      default:
+        return guestNavItems;
+    }
+  };
+
+  const navItems = getNavItems();
+
+  const isLoginPage = location.pathname === '/admin/login' || location.pathname === '/customer/login';
   if (isLoginPage) {
     return null;
   }
 
   return (
-    <nav className={`navbar ${isAdminRoute ? 'admin-navbar' : ''}`}>
+    <nav className={`navbar ${userType}-navbar`}>
       <div className="navbar-container">
-        <Link to={isAdminRoute ? '/admin/dashboard' : '/customer'} className="navbar-logo">
+        <Link to={userType === 'admin' ? '/admin/dashboard' : (userType === 'staff' ? '/staff/housekeeping' : '/customer/home')} className="navbar-logo">
           SereneScape
         </Link>
 
@@ -55,20 +82,30 @@ const Navbar: React.FC = () => {
               to={item.path}
               className={`nav-link ${location.pathname === item.path ? 'active' : ''}`}
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
             </Link>
           ))}
           
-          {isAdminRoute ? (
+          {(userType === 'admin' || userType === 'staff') && (
             <button onClick={handleLogout} className="nav-link logout-btn">
               <LogOut size={18} />
               Logout
             </button>
-          ) : (
-            <Link to="/admin/login" className="nav-link admin-link">
-              <User size={18} />
-              Admin
-            </Link>
+          )}
+
+          {userType === 'customer' && (
+            state.isCustomerLoggedIn ? (
+              <button onClick={handleLogout} className="nav-link logout-btn">
+                <LogOut size={18} />
+                Logout
+              </button>
+            ) : (
+              <Link to="/customer/login" className="nav-link admin-link">
+                <User size={18} />
+                Login
+              </Link>
+            )
           )}
         </div>
 
@@ -92,24 +129,34 @@ const Navbar: React.FC = () => {
               className={`mobile-nav-link ${location.pathname === item.path ? 'active' : ''}`}
               onClick={() => setIsMenuOpen(false)}
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
             </Link>
           ))}
           
-          {isAdminRoute ? (
+          {(userType === 'admin' || userType === 'staff') && (
             <button onClick={handleLogout} className="mobile-nav-link logout-btn">
               <LogOut size={18} />
               Logout
             </button>
-          ) : (
-            <Link 
-              to="/admin/login" 
-              className="mobile-nav-link admin-link"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              <User size={18} />
-              Admin
-            </Link>
+          )}
+
+          {userType === 'customer' && (
+            state.isCustomerLoggedIn ? (
+              <button onClick={handleLogout} className="mobile-nav-link logout-btn">
+                <LogOut size={18} />
+                Logout
+              </button>
+            ) : (
+              <Link 
+                to="/customer/login" 
+                className="mobile-nav-link admin-link"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <User size={18} />
+                Login
+              </Link>
+            )
           )}
         </div>
       )}

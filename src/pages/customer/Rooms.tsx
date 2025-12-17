@@ -1,20 +1,52 @@
-import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
+import React, { useState, useEffect } from 'react';
+import { useHotel } from '../../context/HotelContext';
 import { Calendar, Users, Star, Wifi, Car, Coffee, Waves } from 'lucide-react';
+import BookingModal from '../../components/BookingModal';
+import { Room } from '../../context/HotelContext';
+import { useNavigate } from 'react-router-dom';
 import './Rooms.css';
 
 const Rooms: React.FC = () => {
   const { state } = useHotel();
+  const navigate = useNavigate();
   const [searchCriteria, setSearchCriteria] = useState({
     checkIn: '',
     checkOut: '',
     guests: 2,
   });
+  const [filteredRooms, setFilteredRooms] = useState<Room[]>(state.rooms);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+
+  useEffect(() => {
+    setFilteredRooms(state.rooms);
+  }, [state.rooms]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would filter rooms based on availability
-    console.log('Searching for rooms:', searchCriteria);
+    const filtered = state.rooms.filter(room => {
+      // For now, we only filter by guests. Date filtering would require checking reservations.
+      return room.maxGuests >= searchCriteria.guests;
+    });
+    setFilteredRooms(filtered);
+  };
+
+  const handleClearSearch = () => {
+    setSearchCriteria({
+      checkIn: '',
+      checkOut: '',
+      guests: 2,
+    });
+    setFilteredRooms(state.rooms);
+  };
+
+  const handleBookNow = (room: Room) => {
+    if (state.isCustomerLoggedIn) {
+      setSelectedRoom(room);
+      setIsModalOpen(true);
+    } else {
+      navigate('/customer/login');
+    }
   };
 
   const getAmenityIcon = (amenity: string) => {
@@ -103,6 +135,9 @@ const Rooms: React.FC = () => {
                   <button type="submit" className="btn btn-primary search-btn">
                     Check Availability
                   </button>
+                  <button type="button" className="btn btn-outline search-btn" onClick={handleClearSearch}>
+                    Clear
+                  </button>
                 </div>
               </div>
             </form>
@@ -111,7 +146,7 @@ const Rooms: React.FC = () => {
 
         {/* Rooms Grid */}
         <div className="rooms-grid">
-          {state.rooms.map((room) => (
+          {filteredRooms.map((room) => (
             <div key={room.id} className="room-card">
               <div className="room-image">
                 <img src={room.image} alt={room.name} />
@@ -145,7 +180,7 @@ const Rooms: React.FC = () => {
                     <Users size={16} />
                     <span>Up to {room.maxGuests} guests</span>
                   </div>
-                  <button className="btn btn-primary">
+                  <button className="btn btn-primary" onClick={() => handleBookNow(room)}>
                     Book Now
                   </button>
                 </div>
@@ -154,6 +189,9 @@ const Rooms: React.FC = () => {
           ))}
         </div>
       </div>
+      {isModalOpen && selectedRoom && (
+        <BookingModal room={selectedRoom} onClose={() => setIsModalOpen(false)} />
+      )}
     </div>
   );
 };

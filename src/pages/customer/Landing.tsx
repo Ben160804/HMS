@@ -73,7 +73,7 @@ const Landing: React.FC = () => {
           </div>
 
           <div className="selection-cards">
-            <Link to="/customer" className="selection-card customer-card" data-aos="fade-up" data-aos-delay="200">
+            <Link to="/customer/home" className="selection-card customer-card" data-aos="fade-up" data-aos-delay="200">
               <div className="card-icon">
                 <User size={48} />
               </div>

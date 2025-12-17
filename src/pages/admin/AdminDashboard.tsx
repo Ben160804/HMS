@@ -1,5 +1,5 @@
 import React from 'react';
-import { useHotel } from '../context/HotelContext';
+import { useHotel } from '../../context/HotelContext';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { TrendingUp, Users, Calendar, DollarSign, Clock, CheckCircle } from 'lucide-react';
 import './AdminDashboard.css';

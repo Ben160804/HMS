@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
-import { Search, Filter, Eye, Send, Download, DollarSign } from 'lucide-react';
+import { useHotel } from '../../context/HotelContext';
+import { Search, Filter, Eye, Send, Download, DollarSign, Plus } from 'lucide-react';
+import { generateInvoicePDF } from '../../utils/pdfGenerator';
+import AddBillModal from '../../components/AddBillModal';
 import './AdminBilling.css';
 
 const AdminBilling: React.FC = () => {
   const { state, dispatch } = useHotel();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
     }).format(amount);
   };
 
@@ -31,6 +34,10 @@ const AdminBilling: React.FC = () => {
         updates: { status: newStatus as any }
       }
     });
+  };
+  
+  const handleDownloadPDF = (bill: any) => {
+    generateInvoicePDF(bill);
   };
 
   const filteredBills = state.bills.filter(bill => {
@@ -76,6 +83,10 @@ const AdminBilling: React.FC = () => {
         <p className="billing-subtitle">
           Manage invoices and billing for all guests
         </p>
+        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+          <Plus size={18} />
+          Add Bill
+        </button>
       </div>
 
       {/* Filters */}
@@ -156,7 +167,7 @@ const AdminBilling: React.FC = () => {
                     <td className="actions-cell">
                       <div className="action-buttons">
                         {getStatusActions(bill)}
-                        <button className="btn btn-sm btn-outline">
+                        <button className="btn btn-sm btn-outline" onClick={() => handleDownloadPDF(bill)}>
                           <Download size={16} />
                           PDF
                         </button>
@@ -175,6 +186,7 @@ const AdminBilling: React.FC = () => {
           )}
         </div>
       </div>
+      {isModalOpen && <AddBillModal onClose={() => setIsModalOpen(false)} />}
     </div>
   );
 };

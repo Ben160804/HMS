@@ -1,10 +1,12 @@
-import React from 'react';
-import { useHotel } from '../context/HotelContext';
+import React, { useState } from 'react';
+import { useHotel } from '../../context/HotelContext';
 import { CreditCard, Download, Calendar, User, MapPin } from 'lucide-react';
+import { generateInvoicePDF } from '../../utils/pdfGenerator';
 import './Bill.css';
 
 const Bill: React.FC = () => {
-  const { state } = useHotel();
+  const { state, dispatch } = useHotel();
+  const [isPaying, setIsPaying] = useState(false);
   
   // In a real app, this would be based on the logged-in user's reservation
   const currentBill = state.bills[0]; // Using the first bill as example
@@ -22,6 +24,22 @@ const Bill: React.FC = () => {
       month: 'long',
       day: 'numeric',
     });
+  };
+  
+  const handleDownloadPDF = () => {
+    if (currentBill) {
+      generateInvoicePDF(currentBill);
+    }
+  };
+
+  const handlePayment = () => {
+    if (currentBill) {
+      setIsPaying(true);
+      setTimeout(() => {
+        dispatch({ type: 'UPDATE_BILL', payload: { id: currentBill.id, updates: { status: 'paid' } } });
+        setIsPaying(false);
+      }, 2000);
+    }
   };
 
   if (!currentBill) {
@@ -170,14 +188,23 @@ const Bill: React.FC = () => {
             {/* Payment Actions */}
             <div className="bill-actions">
               <div className="action-buttons">
-                <button className="btn btn-secondary">
+                <button className="btn btn-secondary" onClick={handleDownloadPDF}>
                   <Download size={18} />
                   Download PDF
                 </button>
                 {currentBill.status === 'unpaid' && (
-                  <button className="btn btn-primary">
-                    <CreditCard size={18} />
-                    Proceed to Payment
+                  <button className="btn btn-primary" onClick={handlePayment} disabled={isPaying}>
+                    {isPaying ? (
+                      <>
+                        <div className="spinner" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard size={18} />
+                        Proceed to Payment
+                      </>
+                    )}
                   </button>
                 )}
               </div>

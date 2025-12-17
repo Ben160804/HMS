@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
+import { useHotel } from '../../context/HotelContext';
 import { Search, Filter, Star, CheckCircle, Clock, MessageSquare } from 'lucide-react';
 import './AdminFeedback.css';
 

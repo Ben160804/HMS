@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
+import { useHotel } from '../../context/HotelContext';
 import { Utensils, Leaf, Shirt, ConciergeBell, Plane, Car, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import './Services.css';
 
 const Services: React.FC = () => {
   const { state, dispatch } = useHotel();
+  const navigate = useNavigate();
   const [serviceRequest, setServiceRequest] = useState({
     serviceType: '',
     roomNumber: '',
@@ -30,11 +32,18 @@ const Services: React.FC = () => {
 
   const handleServiceRequest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (serviceRequest.serviceType && serviceRequest.roomNumber) {
-      // In a real app, this would create a service request
-      console.log('Service request:', serviceRequest);
-      alert('Service request submitted successfully!');
-      setServiceRequest({ serviceType: '', roomNumber: '', requests: '' });
+    if (state.isCustomerLoggedIn) {
+      if (serviceRequest.serviceType && serviceRequest.roomNumber) {
+        const request = {
+          id: Date.now().toString(),
+          ...serviceRequest,
+        };
+        dispatch({ type: 'ADD_SERVICE_REQUEST', payload: request });
+        alert('Service request submitted successfully!');
+        setServiceRequest({ serviceType: '', roomNumber: '', requests: '' });
+      }
+    } else {
+      navigate('/customer/login');
     }
   };
 
