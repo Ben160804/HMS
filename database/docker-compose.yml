@@ -1,0 +1,54 @@
+version: '3.8'
+
+# Gemini-Generated Docker Compose for Hotel Management System Database
+#
+# This configuration sets up a PostgreSQL database and an Adminer web interface.
+#
+# Services:
+#   - db: The PostgreSQL 15 database container.
+#   - adminer: A lightweight database management tool accessible via a web browser.
+#
+# Volumes:
+#   - db_data: Persists the PostgreSQL data to prevent data loss on container restart.
+#
+# Initialization:
+#   The database is automatically initialized on its first run using the .sql files
+#   mounted in the /docker-entrypoint-initdb.d/ directory.
+
+services:
+  db:
+    image: postgres:15
+    container_name: hms_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: hms_user
+      POSTGRES_PASSWORD: hms_password
+      POSTGRES_DB: hms_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Mounts the SQL scripts to be run on initialization.
+      # The scripts are executed in alphabetical order by the entrypoint.
+      - ./db_schema.sql:/docker-entrypoint-initdb.d/1_schema.sql
+      - ./sample_data.sql:/docker-entrypoint-initdb.d/2_data.sql
+      # Persists database data on the host machine.
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hms_user -d hms_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer
+    container_name: hms_adminer
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+    driver: local
