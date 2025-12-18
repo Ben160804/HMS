@@ -23,7 +23,12 @@ const AdminLogin: React.FC = () => {
     // Simulate API call
     setTimeout(() => {
       if (credentials.username === 'admin' && credentials.password === 'password') {
-        dispatch({ type: 'LOGIN_ADMIN', payload: credentials.username });
+        const adminUser = {
+            id: 'admin01',
+            name: 'Admin User',
+            username: 'admin'
+        };
+        dispatch({ type: 'LOGIN_ADMIN', payload: adminUser });
         navigate('/admin/dashboard');
       } else {
         setError('Invalid username or password');

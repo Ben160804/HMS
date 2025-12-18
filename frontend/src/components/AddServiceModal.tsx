@@ -1,43 +1,68 @@
-import React, { useState } from 'react';
-import { useHotel } from '../context/HotelContext';
+import React, { useState, useEffect } from 'react';
+import { useHotel, Service } from '../context/HotelContext';
 import { X } from 'lucide-react';
+import { createService, updateService } from '../services/api';
 import './AddServiceModal.css';
 
 interface AddServiceModalProps {
     onClose: () => void;
+    service?: Service | null;
 }
 
-const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
+const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose, service }) => {
     const { dispatch } = useHotel();
-    const [newService, setNewService] = useState({
+    const [serviceData, setServiceData] = useState({
         name: '',
         description: '',
         price: 0,
         category: '',
     });
 
+    useEffect(() => {
+        if (service) {
+            setServiceData({
+                name: service.name,
+                description: service.description,
+                price: service.price,
+                category: service.category,
+            });
+        }
+    }, [service]);
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setNewService(prev => ({ ...prev, [name]: value }));
+        setServiceData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        // In a real app, this would be an API call
-        const service = {
-            id: Date.now().toString(),
-            ...newService,
-            price: Number(newService.price),
-        };
-        dispatch({ type: 'ADD_SERVICE', payload: service });
-        onClose();
+
+        try {
+            if (service) {
+                const updated = await updateService(service.id, {
+                    ...serviceData,
+                    price: Number(serviceData.price),
+                });
+                dispatch({ type: 'UPDATE_SERVICE', payload: updated });
+            } else {
+                const created = await createService({
+                    ...serviceData,
+                    price: Number(serviceData.price),
+                });
+                dispatch({ type: 'ADD_SERVICE', payload: created });
+            }
+            onClose();
+        } catch (err) {
+            console.error('Failed to save service', err);
+            alert('Failed to save service.');
+        }
     };
 
     return (
         <div className="modal-overlay">
             <div className="modal-content">
                 <div className="modal-header">
-                    <h2>Add New Service</h2>
+                    <h2>{service ? 'Edit Service' : 'Add New Service'}</h2>
                     <button onClick={onClose} className="close-button">
                         <X size={24} />
                     </button>
@@ -49,7 +74,7 @@ const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
                             type="text"
                             id="name"
                             name="name"
-                            value={newService.name}
+                            value={serviceData.name}
                             onChange={handleInputChange}
                             required
                         />
@@ -59,7 +84,7 @@ const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
                         <textarea
                             id="description"
                             name="description"
-                            value={newService.description}
+                            value={serviceData.description}
                             onChange={handleInputChange}
                             required
                         />
@@ -70,7 +95,7 @@ const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
                             type="number"
                             id="price"
                             name="price"
-                            value={newService.price}
+                            value={serviceData.price}
                             onChange={handleInputChange}
                             required
                         />
@@ -80,7 +105,7 @@ const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
                         <select
                             id="category"
                             name="category"
-                            value={newService.category}
+                            value={serviceData.category}
                             onChange={handleInputChange}
                             required
                         >
@@ -97,7 +122,7 @@ const AddServiceModal: React.FC<AddServiceModalProps> = ({ onClose }) => {
                             Cancel
                         </button>
                         <button type="submit" className="btn btn-primary">
-                            Add Service
+                            {service ? 'Save Changes' : 'Add Service'}
                         </button>
                     </div>
                 </form>

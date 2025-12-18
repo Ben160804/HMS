@@ -4,6 +4,7 @@ import { Calendar, Users, Star, Wifi, Car, Coffee, Waves } from 'lucide-react';
 import BookingModal from '../../components/BookingModal';
 import { Room } from '../../context/HotelContext';
 import { useNavigate } from 'react-router-dom';
+import { checkRoomAvailability } from '../../services/api';
 import './Rooms.css';
 
 const Rooms: React.FC = () => {
@@ -17,18 +18,28 @@ const Rooms: React.FC = () => {
   const [filteredRooms, setFilteredRooms] = useState<Room[]>(state.rooms);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     setFilteredRooms(state.rooms);
   }, [state.rooms]);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const filtered = state.rooms.filter(room => {
-      // For now, we only filter by guests. Date filtering would require checking reservations.
-      return room.maxGuests >= searchCriteria.guests;
-    });
-    setFilteredRooms(filtered);
+    if (!searchCriteria.checkIn || !searchCriteria.checkOut) {
+        alert("Please select both check-in and check-out dates.");
+        return;
+    }
+    setIsLoading(true);
+    try {
+        const availableRooms = await checkRoomAvailability(searchCriteria);
+        setFilteredRooms(availableRooms);
+    } catch (error) {
+        console.error("Failed to check availability", error);
+        alert("Could not fetch available rooms. Please try again.");
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   const handleClearSearch = () => {

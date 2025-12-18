@@ -1,0 +1,21 @@
+# Node / CRA
+frontend/node_modules/
+frontend/build/
+frontend/.cache/
+frontend/.eslintcache
+
+# Python
+backend/venv/
+backend/__pycache__/
+backend/*.pyc
+
+# Local dev DB
+backend/app.db
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Logs
+*.log

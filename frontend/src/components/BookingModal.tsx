@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useHotel } from '../context/HotelContext';
 import { X, Calendar, Users } from 'lucide-react';
 import { Room } from '../context/HotelContext';
+import { createReservation } from '../services/api';
 import './BookingModal.css';
 
 interface BookingModalProps {
@@ -10,7 +11,7 @@ interface BookingModalProps {
 }
 
 const BookingModal: React.FC<BookingModalProps> = ({ room, onClose }) => {
-    const { dispatch } = useHotel();
+    const { state, dispatch } = useHotel();
     const [bookingDetails, setBookingDetails] = useState({
         checkIn: '',
         checkOut: '',
@@ -22,19 +23,28 @@ const BookingModal: React.FC<BookingModalProps> = ({ room, onClose }) => {
         setBookingDetails(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        // In a real app, this would be an API call
-        const reservation = {
-            id: Date.now().toString(),
+        if (!state.currentUser) {
+            alert("You must be logged in to book a room.");
+            return;
+        }
+
+        const reservationData = {
             roomId: room.id,
-            guestName: 'John Doe', // Placeholder for logged in user
+            customer_id: state.currentUser.id,
             ...bookingDetails,
             guests: Number(bookingDetails.guests),
-            status: 'pending' as 'pending',
         };
-        dispatch({ type: 'ADD_RESERVATION', payload: reservation });
-        onClose();
+
+        try {
+            const newReservation = await createReservation(reservationData);
+            dispatch({ type: 'ADD_RESERVATION', payload: newReservation });
+            onClose();
+        } catch (error) {
+            console.error("Failed to create reservation", error);
+            alert("Booking failed. Please try again.");
+        }
     };
 
     return (

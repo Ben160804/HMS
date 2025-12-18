@@ -35,7 +35,7 @@ const Navbar: React.FC<NavbarProps> = ({ userType }) => {
   ];
 
   const adminNavItems = [
-    { path: 'admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+    { path: '/admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
     { path: '/admin/reservations', label: 'Reservations', icon: <Calendar size={18} /> },
     { path: '/admin/billing', label: 'Billing', icon: <DollarSign size={18} /> },
     { path: '/admin/services', label: 'Services', icon: <Settings size={18} /> },

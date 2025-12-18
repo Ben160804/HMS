@@ -32,7 +32,7 @@ const AdminFeedback: React.FC = () => {
   };
 
   const filteredReviews = state.reviews.filter(review => {
-    const matchesSearch = review.guestName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = review.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          review.comment.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRating = ratingFilter === 'all' || review.rating.toString() === ratingFilter;
     return matchesSearch && matchesRating;
@@ -81,16 +81,6 @@ const AdminFeedback: React.FC = () => {
             <div className="stat-content">
               <h3 className="stat-title">Average Rating</h3>
               <p className="stat-value">{stats.average}</p>
-            </div>
-          </div>
-          
-          <div className="stat-card">
-            <div className="stat-icon">
-              <CheckCircle size={24} />
-            </div>
-            <div className="stat-content">
-              <h3 className="stat-title">Verified Reviews</h3>
-              <p className="stat-value">{state.reviews.filter(r => r.verified).length}</p>
             </div>
           </div>
         </div>
@@ -163,13 +153,7 @@ const AdminFeedback: React.FC = () => {
             <div key={review.id} className="review-card">
               <div className="review-header">
                 <div className="reviewer-info">
-                  <h4 className="reviewer-name">{review.guestName}</h4>
-                  {review.verified && (
-                    <div className="verified-badge">
-                      <CheckCircle size={14} />
-                      <span>Verified</span>
-                    </div>
-                  )}
+                  <h4 className="reviewer-name">Customer: {review.customer_id}</h4>
                 </div>
                 <div className="review-meta">
                   {renderStars(review.rating)}

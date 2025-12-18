@@ -41,7 +41,7 @@ const FoodManagementDashboard: React.FC = () => {
                         {state.foodOrders.map(order => (
                             <div key={order.id} className={`order-item status-${order.status}`}>
                                 <div className="order-header">
-                                    <h2 className="room-number">Order for Room {order.roomId}</h2>
+                                    <h2 className="room-number">Order for Reservation {order.reservation_id}</h2>
                                     <div className={`order-status status-${order.status}`}>
                                         {getStatusIcon(order.status)}
                                         <span>{order.status}</span>

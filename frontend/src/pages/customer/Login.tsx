@@ -6,129 +6,92 @@ import { User, Lock, ArrowLeft } from 'lucide-react';
 import './Login.css';
 
 const Login: React.FC = () => {
-  const [credentials, setCredentials] = useState({
-    username: '',
-    password: '',
-  });
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  
-  const { dispatch } = useHotel();
-  const navigate = useNavigate();
+    const [credentials, setCredentials] = useState({ username: 'user', password: 'password' });
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    
+    const { dispatch } = useHotel();
+    const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setIsLoading(true);
 
-    const customer = await getCustomer(credentials.username, credentials.password);
+        try {
+            const customer = await getCustomer(credentials.username, credentials.password);
+            if (customer && customer.id) { // Check if customer object is valid
+                dispatch({ type: 'LOGIN_CUSTOMER', payload: customer });
+                navigate('/customer/home');
+            } else {
+                 // This case might not be reached if API throws 401, but as a fallback.
+                setError('Invalid username or password');
+            }
+        } catch (err: any) {
+            setError(err.message || 'An unknown error occurred.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-    if (customer) {
-      dispatch({ type: 'LOGIN_CUSTOMER', payload: (customer as any).name });
-      navigate('/customer/home');
-    } else {
-      setError('Invalid username or password');
-    }
-    setIsLoading(false);
-  };
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setCredentials({
+            ...credentials,
+            [e.target.name]: e.target.value,
+        });
+        if (error) setError('');
+    };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCredentials({
-      ...credentials,
-      [e.target.name]: e.target.value,
-    });
-    if (error) setError('');
-  };
+    return (
+        <div className="customer-login">
+            <div className="login-container">
+                <div className="login-card">
+                    <div className="login-header">
+                        <h1>Customer Login</h1>
+                        <p>Sign in to book rooms and manage your stay</p>
+                    </div>
 
-  return (
-    <div className="customer-login">
-      <div className="login-container">
-        <div className="login-card">
-          <div className="login-header">
-            <div className="login-logo">
-              <User size={32} />
-              <h1>Customer Login</h1>
+                    <form onSubmit={handleSubmit} className="login-form">
+                        {error && <div className="error-message">{error}</div>}
+
+                        <div className="form-group">
+                            <label htmlFor="username"><User size={18} /> Username</label>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                value={credentials.username}
+                                onChange={handleInputChange}
+                                required
+                                disabled={isLoading}
+                            />
+                        </div>
+
+                        <div className="form-group">
+                            <label htmlFor="password"><Lock size={18} /> Password</label>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                value={credentials.password}
+                                onChange={handleInputChange}
+                                required
+                                disabled={isLoading}
+                            />
+                        </div>
+
+                        <button type="submit" className="btn btn-primary login-btn" disabled={isLoading}>
+                            {isLoading ? 'Signing In...' : 'Sign In'}
+                        </button>
+                    </form>
+
+                    <div className="login-footer">
+                        <a href="/" className="back-link"><ArrowLeft size={16} /> Back to Main Site</a>
+                    </div>
+                </div>
             </div>
-            <p className="login-subtitle">
-              Sign in to book rooms and manage your stay
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="login-form">
-            {error && (
-              <div className="error-message">
-                {error}
-              </div>
-            )}
-
-            <div className="form-group">
-              <label htmlFor="username" className="form-label">
-                <User size={18} />
-                Username
-              </label>
-              <input
-                type="text"
-                id="username"
-                name="username"
-                className="form-input"
-                value={credentials.username}
-                onChange={handleInputChange}
-                placeholder="Enter your username"
-                required
-                disabled={isLoading}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="password" className="form-label">
-                <Lock size={18} />
-                Password
-              </label>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                className="form-input"
-                value={credentials.password}
-                onChange={handleInputChange}
-                placeholder="Enter your password"
-                required
-                disabled={isLoading}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary login-btn"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <>
-                  <div className="spinner" />
-                  Signing In...
-                </>
-              ) : (
-                'Sign In'
-              )}
-            </button>
-          </form>
-
-          <div className="login-footer">
-            <a href="/" className="back-link">
-              <ArrowLeft size={16} />
-              Back to Main Site
-            </a>
-          </div>
-
-          <div className="demo-credentials">
-            <h4>Demo Credentials:</h4>
-            <p><strong>Username:</strong> user</p>
-            <p><strong>Password:</strong> password</p>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default Login;

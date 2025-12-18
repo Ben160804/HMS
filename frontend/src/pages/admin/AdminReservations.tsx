@@ -1,14 +1,19 @@
 import React, { useState } from 'react';
-import { useHotel } from '../../context/HotelContext';
+import { useHotel, Reservation } from '../../context/HotelContext';
 import { Search, Filter, Edit, Check, X, Eye, Plus } from 'lucide-react';
 import AddReservationModal from '../../components/AddReservationModal';
+import ViewReservationModal from '../../components/ViewReservationModal';
+import { updateReservationStatus } from '../../services/api';
+import { getCustomerName } from '../../utils/helpers';
 import './AdminReservations.css';
 
 const AdminReservations: React.FC = () => {
   const { state, dispatch } = useHotel();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
 
   const getRoomName = (roomId: string) => {
     const room = state.rooms.find(r => r.id === roomId);
@@ -23,18 +28,31 @@ const AdminReservations: React.FC = () => {
     });
   };
 
-  const handleStatusUpdate = (reservationId: string, newStatus: string) => {
-    dispatch({
-      type: 'UPDATE_RESERVATION',
-      payload: {
-        id: reservationId,
-        updates: { status: newStatus as any }
-      }
-    });
+  const handleStatusUpdate = async (reservationId: string, newStatus: string) => {
+    try {
+      const updated = await updateReservationStatus(reservationId, newStatus);
+      dispatch({
+        type: 'UPDATE_RESERVATION',
+        payload: updated,
+      });
+    } catch (err) {
+      console.error('Failed to update reservation status', err);
+      alert('Failed to update reservation status.');
+    }
+  };
+
+  const openEditModal = (reservation: Reservation) => {
+    setSelectedReservation(reservation);
+    setIsAddModalOpen(true);
+  };
+
+  const openViewModal = (reservation: Reservation) => {
+    setSelectedReservation(reservation);
+    setIsViewModalOpen(true);
   };
 
   const filteredReservations = state.reservations.filter(reservation => {
-    const matchesSearch = reservation.guestName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = getCustomerName(reservation.customer_id, state.customers).toLowerCase().includes(searchTerm.toLowerCase()) ||
                          getRoomName(reservation.roomId).toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || reservation.status === statusFilter;
     return matchesSearch && matchesStatus;
@@ -73,12 +91,7 @@ const AdminReservations: React.FC = () => {
           </button>
         );
       default:
-        return (
-          <button className="btn btn-sm btn-outline">
-            <Eye size={16} />
-            View
-          </button>
-        );
+        return null;
     }
   };
 
@@ -89,7 +102,10 @@ const AdminReservations: React.FC = () => {
         <p className="reservations-subtitle">
           View and manage all hotel reservations
         </p>
-        <button className="btn btn-primary" onClick={() => setIsModalOpen(true)}>
+        <button className="btn btn-primary" onClick={() => {
+          setSelectedReservation(null);
+          setIsAddModalOpen(true);
+        }}>
           <Plus size={18} />
           Add Reservation
         </button>
@@ -128,67 +144,67 @@ const AdminReservations: React.FC = () => {
         </div>
       </div>
 
-      {/* Reservations Table */}
-      <div className="reservations-table-section">
-        <div className="table-card">
-          <div className="table-container">
-            <table className="reservations-table">
-              <thead>
-                <tr>
-                  <th>Room</th>
-                  <th>Guest Name</th>
-                  <th>Check-in</th>
-                  <th>Check-out</th>
-                  <th>Room Type</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredReservations.map((reservation) => (
-                  <tr key={reservation.id}>
-                    <td className="room-cell">
-                      <div className="room-info">
-                        <span className="room-number">Room {reservation.roomId}</span>
-                      </div>
-                    </td>
-                    <td className="guest-cell">
-                      <div className="guest-info">
-                        <span className="guest-name">{reservation.guestName}</span>
-                        <span className="guest-guests">{reservation.guests} guests</span>
-                      </div>
-                    </td>
-                    <td className="date-cell">{formatDate(reservation.checkIn)}</td>
-                    <td className="date-cell">{formatDate(reservation.checkOut)}</td>
-                    <td className="type-cell">{getRoomName(reservation.roomId)}</td>
-                    <td className="status-cell">
-                      <span className={`status status-${reservation.status}`}>
-                        {reservation.status.charAt(0).toUpperCase() + reservation.status.slice(1).replace('-', ' ')}
-                      </span>
-                    </td>
-                    <td className="actions-cell">
-                      <div className="action-buttons">
-                        {getStatusActions(reservation)}
-                        <button className="btn btn-sm btn-outline">
-                          <Edit size={16} />
-                          Edit
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filteredReservations.length === 0 && (
-            <div className="no-reservations">
-              <p>No reservations found matching your criteria.</p>
+      {/* Reservations list */}
+      <div className="reservations-list">
+        {filteredReservations.map((reservation) => (
+          <div key={reservation.id} className="reservation-card">
+            <div className="reservation-card-header">
+              <div className="reservation-card-header-left">
+                <span className={`status-badge status-${reservation.status}`}>
+                  {reservation.status.charAt(0).toUpperCase() + reservation.status.slice(1).replace('-', ' ')}
+                </span>
+              </div>
+              <div className="reservation-card-header-right">
+                <span className="reservation-card-id">#{reservation.id.substring(0, 8)}...</span>
+              </div>
             </div>
-          )}
-        </div>
+            <div className="reservation-card-body">
+              <div className="reservation-card-customer">
+                <strong>{getCustomerName(reservation.customer_id, state.customers)}</strong>
+              </div>
+              <div className="reservation-card-room">
+                {getRoomName(reservation.roomId)}
+              </div>
+              <div className="reservation-card-details">
+                <div className="reservation-card-row">
+                  <span>Check-in:</span>
+                  <span>{formatDate(reservation.checkIn)}</span>
+                </div>
+                <div className="reservation-card-row">
+                  <span>Check-out:</span>
+                  <span>{formatDate(reservation.checkOut)}</span>
+                </div>
+                <div className="reservation-card-row">
+                  <span>Guests:</span>
+                  <span>{reservation.guests}</span>
+                </div>
+              </div>
+            </div>
+            <div className="reservation-card-footer">
+              <div className="action-buttons">
+                {getStatusActions(reservation)}
+                <button className="btn btn-sm btn-outline" onClick={() => openViewModal(reservation)}>
+                  <Eye size={16} />
+                  View
+                </button>
+                <button className="btn btn-sm btn-outline" onClick={() => openEditModal(reservation)}>
+                  <Edit size={16} />
+                  Edit
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
-      {isModalOpen && <AddReservationModal onClose={() => setIsModalOpen(false)} />}
+
+      {filteredReservations.length === 0 && (
+        <div className="no-reservations">
+          <p>No reservations found matching your criteria.</p>
+        </div>
+      )}
+
+      {isAddModalOpen && <AddReservationModal onClose={() => setIsAddModalOpen(false)} reservation={selectedReservation} />}
+      {isViewModalOpen && selectedReservation && <ViewReservationModal onClose={() => setIsViewModalOpen(false)} reservation={selectedReservation} room={state.rooms.find(r => r.id === selectedReservation.roomId)} customer={state.customers.find(c => c.id === selectedReservation.customer_id)} />}
     </div>
   );
 };

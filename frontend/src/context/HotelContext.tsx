@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
 import {
     getRooms,
+    getCustomers,
     getReservations,
     getBills,
     getReviews,
@@ -8,10 +9,9 @@ import {
     getHousekeepingTasks,
     getFoodOrders,
     getMaintenanceRequests,
-    getCustomerBookings,
 } from '../services/api';
 
-// Types
+// Enhanced Types to match new models
 export interface Room {
   id: string;
   name: string;
@@ -25,12 +25,12 @@ export interface Room {
 
 export interface Reservation {
   id: string;
+  customer_id: string;
   roomId: string;
-  guestName: string;
   checkIn: string;
   checkOut: string;
   guests: number;
-  status: 'pending' | 'confirmed' | 'checked-in' | 'checked-out';
+  status: 'pending' | 'confirmed' | 'checked-in' | 'checked-out' | 'cancelled';
 }
 
 export interface Service {
@@ -43,34 +43,32 @@ export interface Service {
 
 export interface Review {
   id: string;
-  guestName: string;
+  customer_id: string;
   rating: number;
   comment: string;
   date: string;
-  verified: boolean;
 }
 
 export interface Bill {
   id: string;
-  guestName: string;
-  roomNumber: string;
+  reservation_id: string;
+  customer_id: string;
   items: BillItem[];
   subtotal: number;
   tax: number;
   total: number;
+  advance_payment: number;
+  discount: number;
   status: 'unpaid' | 'paid';
-  dueDate: string;
   createdAt: string;
 }
 
 export interface BillItem {
-  id: string;
   description: string;
-  quantity: number;
-  unitPrice: number;
-  total: number;
+  amount: number;
 }
 
+// ... other types from before
 export interface HousekeepingTask {
     id: string;
     roomId: string;
@@ -80,7 +78,7 @@ export interface HousekeepingTask {
 
 export interface FoodOrder {
     id: string;
-    roomId: string;
+    reservation_id: string;
     items: string[];
     status: string;
     createdAt: string;
@@ -94,22 +92,18 @@ export interface MaintenanceRequest {
     reportedAt: string;
 }
 
-export interface CustomerBooking {
+// Simplified CurrentUser
+export interface CurrentUser {
     id: string;
-    roomId: string;
-    checkIn: string;
-    checkOut: string;
-    status: string;
-    total: number;
+    name: string;
+    username: string;
 }
 
-export interface ServiceRequest {
+export interface Customer {
     id: string;
-    serviceType: string;
-    roomNumber: string;
-    requests: string;
+    name: string;
+    username: string;
 }
-
 
 export interface HotelState {
   rooms: Room[];
@@ -120,15 +114,13 @@ export interface HotelState {
   housekeepingTasks: HousekeepingTask[];
   foodOrders: FoodOrder[];
   maintenanceRequests: MaintenanceRequest[];
-  customerBookings: CustomerBooking[];
-  serviceRequests: ServiceRequest[];
+  customers: Customer[];
   isAdminLoggedIn: boolean;
   isCustomerLoggedIn: boolean;
-  currentUser: string | null;
+  currentUser: CurrentUser | null;
   loading: boolean;
 }
 
-// Initial State
 const initialState: HotelState = {
   rooms: [],
   reservations: [],
@@ -138,34 +130,33 @@ const initialState: HotelState = {
   housekeepingTasks: [],
   foodOrders: [],
   maintenanceRequests: [],
-  customerBookings: [],
-  serviceRequests: [],
+  customers: [],
   isAdminLoggedIn: false,
   isCustomerLoggedIn: false,
   currentUser: null,
   loading: true,
 };
 
-// Action Types
 type HotelAction =
   | { type: 'SET_DATA'; payload: Partial<HotelState> }
-  | { type: 'LOGIN_ADMIN'; payload: string }
+  | { type: 'LOGIN_ADMIN'; payload: CurrentUser }
   | { type: 'LOGOUT_ADMIN' }
-  | { type: 'LOGIN_CUSTOMER'; payload: string }
+  | { type: 'LOGIN_CUSTOMER'; payload: CurrentUser }
   | { type: 'LOGOUT_CUSTOMER' }
+  | { type: 'UPDATE_RESERVATION_STATUS'; payload: { id: string; status: Reservation['status'] } }
+  | { type: 'UPDATE_RESERVATION'; payload: Reservation }
   | { type: 'ADD_RESERVATION'; payload: Reservation }
-  | { type: 'UPDATE_RESERVATION'; payload: { id: string; updates: Partial<Reservation> } }
-  | { type: 'ADD_REVIEW'; payload: Review }
   | { type: 'ADD_BILL'; payload: Bill }
-  | { type: 'UPDATE_BILL'; payload: { id: string; updates: Partial<Bill> } }
+  | { type: 'UPDATE_BILL'; payload: Bill }
+  | { type: 'ADD_REVIEW'; payload: Review }
+  | { type: 'ADD_SERVICE'; payload: Service }
+  | { type: 'UPDATE_SERVICE'; payload: Service }
+  | { type: 'DELETE_SERVICE'; payload: string }
   | { type: 'UPDATE_HOUSEKEEPING_STATUS'; payload: { id: string; status: string } }
   | { type: 'UPDATE_FOOD_ORDER_STATUS'; payload: { id: string; status: string } }
-  | { type: 'UPDATE_MAINTENANCE_REQUEST_STATUS'; payload: { id: string; status: string } }
-  | { type: 'CANCEL_BOOKING'; payload: { id: string } }
-  | { type: 'ADD_SERVICE'; payload: Service }
-  | { type: 'ADD_SERVICE_REQUEST'; payload: ServiceRequest };
+  | { type: 'UPDATE_MAINTENANCE_REQUEST_STATUS'; payload: { id: string; status: string } };
 
-// Reducer
+
 const hotelReducer = (state: HotelState, action: HotelAction): HotelState => {
   switch (action.type) {
     case 'SET_DATA':
@@ -179,117 +170,108 @@ const hotelReducer = (state: HotelState, action: HotelAction): HotelState => {
     case 'LOGOUT_CUSTOMER':
       return { ...state, isCustomerLoggedIn: false, currentUser: null };
     case 'ADD_RESERVATION':
-      return { ...state, reservations: [...state.reservations, action.payload] };
+        return { ...state, reservations: [...state.reservations, action.payload] };
     case 'UPDATE_RESERVATION':
-      return {
-        ...state,
-        reservations: state.reservations.map(reservation =>
-          reservation.id === action.payload.id
-            ? { ...reservation, ...action.payload.updates }
-            : reservation
-        ),
-      };
+        return {
+            ...state,
+            reservations: state.reservations.map(res =>
+                res.id === action.payload.id ? action.payload : res
+            ),
+        };
+    case 'UPDATE_RESERVATION_STATUS':
+        return {
+            ...state,
+            reservations: state.reservations.map(res =>
+                res.id === action.payload.id ? { ...res, status: action.payload.status } : res
+            ),
+        };
+    case 'ADD_BILL':
+        return { ...state, bills: [...state.bills, action.payload] };
+    case 'UPDATE_BILL':
+        return {
+            ...state,
+            bills: state.bills.map(bill =>
+                bill.id === action.payload.id ? action.payload : bill
+            ),
+        };
     case 'ADD_REVIEW':
       return { ...state, reviews: [...state.reviews, action.payload] };
-    case 'ADD_BILL':
-      return { ...state, bills: [...state.bills, action.payload] };
-    case 'UPDATE_BILL':
-      return {
-        ...state,
-        bills: state.bills.map(bill =>
-          bill.id === action.payload.id
-            ? { ...bill, ...action.payload.updates }
-            : bill
-        ),
-      };
-    case 'UPDATE_HOUSEKEEPING_STATUS':
-        return {
-            ...state,
-            housekeepingTasks: state.housekeepingTasks.map(task =>
-                task.id === action.payload.id ? { ...task, status: action.payload.status } : task
-            ),
-        };
-    case 'UPDATE_FOOD_ORDER_STATUS':
-        return {
-            ...state,
-            foodOrders: state.foodOrders.map(order =>
-                order.id === action.payload.id ? { ...order, status: action.payload.status } : order
-            ),
-        };
-    case 'UPDATE_MAINTENANCE_REQUEST_STATUS':
-        return {
-            ...state,
-            maintenanceRequests: state.maintenanceRequests.map(request =>
-                request.id === action.payload.id ? { ...request, status: action.payload.status } : request
-            ),
-        };
-    case 'CANCEL_BOOKING':
-        return {
-            ...state,
-            customerBookings: state.customerBookings.map(booking =>
-                booking.id === action.payload.id ? { ...booking, status: 'cancelled' } : booking
-            ),
-        };
     case 'ADD_SERVICE':
+        return { ...state, services: [...state.services, action.payload] };
+    case 'UPDATE_SERVICE':
         return {
             ...state,
-            services: [...state.services, action.payload],
+            services: state.services.map(service =>
+                service.id === action.payload.id ? action.payload : service
+            ),
         };
-    case 'ADD_SERVICE_REQUEST':
+    case 'DELETE_SERVICE':
         return {
             ...state,
-            serviceRequests: [...state.serviceRequests, action.payload],
+            services: state.services.filter(service => service.id !== action.payload),
         };
     default:
       return state;
   }
 };
 
-// Context
 const HotelContext = createContext<{
   state: HotelState;
   dispatch: React.Dispatch<HotelAction>;
 } | null>(null);
 
-// Provider
 export const HotelProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(hotelReducer, initialState);
 
   useEffect(() => {
     const fetchData = async () => {
-        const [
-            rooms,
-            reservations,
-            bills,
-            reviews,
-            services,
-            housekeepingTasks,
-            foodOrders,
-            maintenanceRequests,
-            customerBookings,
-        ] = await Promise.all([
-            getRooms(),
-            getReservations(),
-            getBills(),
-            getReviews(),
-            getServices(),
-            getHousekeepingTasks(),
-            getFoodOrders(),
-            getMaintenanceRequests(),
-            getCustomerBookings(),
-        ]);
-        dispatch({ type: 'SET_DATA', payload: {
-            rooms: rooms as Room[],
-            reservations: reservations as Reservation[],
-            bills: bills as Bill[],
-            reviews: reviews as Review[],
-            services: services as Service[],
-            housekeepingTasks: housekeepingTasks as HousekeepingTask[],
-            foodOrders: foodOrders as FoodOrder[],
-            maintenanceRequests: maintenanceRequests as MaintenanceRequest[],
-            customerBookings: customerBookings as CustomerBooking[],
-        } });
+      const results = await Promise.allSettled([
+        getRooms(),
+        getReservations(),
+        getBills(),
+        getReviews(),
+        getServices(),
+        getHousekeepingTasks(),
+        getFoodOrders(),
+        getMaintenanceRequests(),
+        getCustomers(),
+      ]);
+
+      const [
+        roomsRes,
+        reservationsRes,
+        billsRes,
+        reviewsRes,
+        servicesRes,
+        housekeepingRes,
+        foodOrdersRes,
+        maintenanceRes,
+        customersRes,
+      ] = results;
+
+      const valueOr = <T,>(res: PromiseSettledResult<any>, fallback: T): T => {
+        if (res.status === 'fulfilled') return res.value as T;
+        console.error('Failed to fetch initial data resource:', res.reason);
+        return fallback;
+      };
+
+      dispatch({
+        type: 'SET_DATA',
+        payload: {
+          rooms: valueOr<Room[]>(roomsRes, []),
+          reservations: valueOr<Reservation[]>(reservationsRes, []),
+          bills: valueOr<Bill[]>(billsRes, []),
+          reviews: valueOr<Review[]>(reviewsRes, []),
+          services: valueOr<Service[]>(servicesRes, []),
+          housekeepingTasks: valueOr<HousekeepingTask[]>(housekeepingRes, []),
+          foodOrders: valueOr<FoodOrder[]>(foodOrdersRes, []),
+          maintenanceRequests: valueOr<MaintenanceRequest[]>(maintenanceRes, []),
+          customers: valueOr<Customer[]>(customersRes, []),
+          loading: false,
+        },
+      });
     };
+
     fetchData();
   }, []);
 
@@ -300,7 +282,6 @@ export const HotelProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   );
 };
 
-// Hook
 export const useHotel = () => {
   const context = useContext(HotelContext);
   if (!context) {
